@@ -1,0 +1,316 @@
+# LinkedIn Clone API Testing Suite
+# Use with VS Code "REST Client" extension
+
+@baseUrl = http://localhost:5001/api/v1
+@contentType = application/json
+
+# ==========================================
+# 1. AUTHENTICATION & IDENTITY
+# ==========================================
+
+### Register User 1 (Alice)
+# @name registerAlice
+POST {{baseUrl}}/auth/register
+Content-Type: {{contentType}}
+
+{
+  "firstName": "Alice",
+  "lastName": "Smith",
+  "email": "alice@example.com",
+  "password": "Password123!"
+}
+
+### Register User 2 (Bob)
+# @name registerBob
+POST {{baseUrl}}/auth/register
+Content-Type: {{contentType}}
+
+{
+  "firstName": "Bob",
+  "lastName": "Jones",
+  "email": "bob@example.com",
+  "password": "Password123!"
+}
+
+### Login (Alice)
+# @name loginAlice
+POST {{baseUrl}}/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "alice@example.com",
+  "password": "Password123!"
+}
+
+### Save Alice's Token
+@aliceToken = {{loginAlice.response.body.data.token}}
+
+### Get Alice's Auth Identity Details
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{aliceToken}}
+
+# ==========================================
+# 2. PROFILE MANAGEMENT
+# ==========================================
+
+### Get Alice's Profile (Self)
+GET {{baseUrl}}/profile/me
+Authorization: Bearer {{aliceToken}}
+
+### Update Alice's Profile
+PUT {{baseUrl}}/profile
+Authorization: Bearer {{aliceToken}}
+Content-Type: {{contentType}}
+
+{
+  "headline": "Senior Software Architect | MERN Stack Specialist",
+  "about": "Passionate about building scalable backend architectures and high-performance applications.",
+  "location": "San Francisco, CA",
+  "website": "https://alice.dev",
+  "skills": ["JavaScript", "Node.js", "MongoDB", "Express", "React", "System Design"],
+  "experience": [
+    {
+      "title": "Lead Backend Developer",
+      "company": "Tech Innovations Inc.",
+      "location": "Remote",
+      "from": "2023-01-15T00:00:00.000Z",
+      "current": true,
+      "description": "Orchestrating microservices, optimizing database pipelines, and leading the backend team."
+    }
+  ],
+  "education": [
+    {
+      "school": "University of Computer Science",
+      "degree": "Bachelor of Science",
+      "fieldOfStudy": "Software Engineering",
+      "from": "2018-09-01T00:00:00.000Z",
+      "to": "2022-06-15T00:00:00.000Z",
+      "current": false
+    }
+  ],
+  "certifications": [
+    {
+      "name": "AWS Certified Solutions Architect",
+      "issuingOrganization": "Amazon Web Services",
+      "issueDate": "2025-05-10T00:00:00.000Z",
+      "doesNotExpire": false,
+      "expiryDate": "2028-05-10T00:00:00.000Z",
+      "credentialId": "AWS-12345"
+    }
+  ],
+  "projects": [
+    {
+      "title": "High-Throughput Chat Engine",
+      "description": "A socket-based messaging engine handling 10k concurrent connections.",
+      "url": "https://github.com/alice/chat-engine",
+      "from": "2024-03-01T00:00:00.000Z",
+      "to": "2024-06-01T00:00:00.000Z",
+      "current": false
+    }
+  ]
+}
+
+### Get Profile by Vanity URL (Public Endpoint)
+# Alice's default vanityUrl is usually 'alice-smith' (unless custom)
+GET {{baseUrl}}/profile/vanity/alice-smith
+
+### Get Profile by User ID
+# Replace with Bob's User ID from the database/registration output
+@bobUserId = REPLACE_WITH_BOB_USER_ID
+GET {{baseUrl}}/profile/{{bobUserId}}
+Authorization: Bearer {{aliceToken}}
+
+### Get Profile View History (Alice)
+GET {{baseUrl}}/profile/views/history
+Authorization: Bearer {{aliceToken}}
+
+### Block/Unblock User
+# Alice blocks Bob (Replace with Bob's User ID)
+PATCH {{baseUrl}}/profile/block/{{bobUserId}}
+Authorization: Bearer {{aliceToken}}
+
+
+# ==========================================
+# 3. POSTS & REACTIONS
+# ==========================================
+
+### Create Post (Alice)
+# @name createPost
+POST {{baseUrl}}/posts
+Authorization: Bearer {{aliceToken}}
+Content-Type: {{contentType}}
+
+{
+  "text": "Excited to share that I am working on building a production-grade LinkedIn clone using Node.js, Express, and MongoDB!"
+}
+
+### Save Created Post ID
+@postId = {{createPost.response.body.data._id}}
+
+### Fetch Feed Posts (Paginated)
+GET {{baseUrl}}/posts?page=1&limit=10
+Authorization: Bearer {{aliceToken}}
+
+### Fetch Single Post
+GET {{baseUrl}}/posts/{{postId}}
+Authorization: Bearer {{aliceToken}}
+
+### React to Post (Toggle Reaction)
+# Supported reactionTypes: 'like', 'celebrate', 'support', 'love', 'insightful', 'funny', 'sad'
+POST {{baseUrl}}/posts/{{postId}}/react
+Authorization: Bearer {{aliceToken}}
+Content-Type: {{contentType}}
+
+{
+  "reactionType": "insightful"
+}
+
+### Repost Alice's Post
+POST {{baseUrl}}/posts/{{postId}}/repost
+Authorization: Bearer {{aliceToken}}
+Content-Type: {{contentType}}
+
+{
+  "text": "Highly recommend reading this!"
+}
+
+### Comment on Post
+# @name commentPost
+POST {{baseUrl}}/posts/{{postId}}/comments
+Authorization: Bearer {{aliceToken}}
+Content-Type: {{contentType}}
+
+{
+  "text": "This architecture looks really clean, Alice!"
+}
+
+@commentId = {{commentPost.response.body.data._id}}
+
+### Reply to Comment (Nested Comment)
+POST {{baseUrl}}/posts/{{postId}}/comments
+Authorization: Bearer {{aliceToken}}
+Content-Type: {{contentType}}
+
+{
+  "text": "Thank you! Let me know if you have any questions.",
+  "parentCommentId": "{{commentId}}"
+}
+
+### Get Comments for Post
+GET {{baseUrl}}/posts/{{postId}}/comments?page=1&limit=10
+Authorization: Bearer {{aliceToken}}
+
+### Delete Comment
+DELETE {{baseUrl}}/posts/comments/{{commentId}}
+Authorization: Bearer {{aliceToken}}
+
+### Delete Post
+DELETE {{baseUrl}}/posts/{{postId}}
+Authorization: Bearer {{aliceToken}}
+
+
+# ==========================================
+# 4. CONNECTION REQUESTS & PYMK
+# ==========================================
+
+### Send Connection Request
+# Alice sends request to Bob (Replace with Bob's User ID)
+POST {{baseUrl}}/connections/request/{{bobUserId}}
+Authorization: Bearer {{aliceToken}}
+
+### Fetch Connections (1st degree)
+GET {{baseUrl}}/connections?page=1&limit=10
+Authorization: Bearer {{aliceToken}}
+
+### People You May Know (PYMK Suggestions)
+GET {{baseUrl}}/connections/pymk
+Authorization: Bearer {{aliceToken}}
+
+### Accept Request
+# Replace with the connection requestId (e.g. from Atlas / notifications)
+@requestId = REPLACE_WITH_CONNECTION_REQUEST_ID
+PUT {{baseUrl}}/connections/accept/{{requestId}}
+Authorization: Bearer {{aliceToken}}
+
+### Reject Request
+PUT {{baseUrl}}/connections/reject/{{requestId}}
+Authorization: Bearer {{aliceToken}}
+
+### Remove Connection
+DELETE {{baseUrl}}/connections/{{bobUserId}}
+Authorization: Bearer {{aliceToken}}
+
+
+# ==========================================
+# 5. NOTIFICATIONS
+# ==========================================
+
+### Fetch Notifications (Paginated)
+GET {{baseUrl}}/notifications?page=1&limit=10
+Authorization: Bearer {{aliceToken}}
+
+### Fetch Only Unread Notifications
+GET {{baseUrl}}/notifications?isRead=false
+Authorization: Bearer {{aliceToken}}
+
+### Mark All Notifications as Read
+PATCH {{baseUrl}}/notifications/read-all
+Authorization: Bearer {{aliceToken}}
+
+### Mark Single Notification as Read
+# Replace with a real notificationId
+@notificationId = REPLACE_WITH_NOTIFICATION_ID
+PATCH {{baseUrl}}/notifications/{{notificationId}}/read
+Authorization: Bearer {{aliceToken}}
+
+### Delete Notification
+DELETE {{baseUrl}}/notifications/{{notificationId}}
+Authorization: Bearer {{aliceToken}}
+
+
+# ==========================================
+# 6. GLOBAL SEARCH
+# ==========================================
+
+### Search Everything (Users & Posts)
+GET {{baseUrl}}/search?q=linkedIn&type=all
+Authorization: Bearer {{aliceToken}}
+
+### Search Users Only
+GET {{baseUrl}}/search?q=Alice&type=users
+Authorization: Bearer {{aliceToken}}
+
+### Search Posts Only
+GET {{baseUrl}}/search?q=clone&type=posts
+Authorization: Bearer {{aliceToken}}
+
+
+# ==========================================
+# 7. FILE UPLOADS
+# ==========================================
+# Note: For file uploads, REST Client requires a multipart/form-data syntax.
+# Make sure the paths to test images/PDFs are valid on your machine if testing.
+
+### Upload Image (Max 5MB)
+POST {{baseUrl}}/upload/image
+Authorization: Bearer {{aliceToken}}
+Content-Type: multipart/form-data; boundary=WebKitFormBoundary
+
+--WebKitFormBoundary
+Content-Disposition: form-data; name="file"; filename="test.jpg"
+Content-Type: image/jpeg
+
+< ./test.jpg
+--WebKitFormBoundary--
+
+### Upload Resume (Max 10MB)
+POST {{baseUrl}}/upload/resume
+Authorization: Bearer {{aliceToken}}
+Content-Type: multipart/form-data; boundary=WebKitFormBoundary
+
+--WebKitFormBoundary
+Content-Disposition: form-data; name="file"; filename="resume.pdf"
+Content-Type: application/pdf
+
+< ./resume.pdf
+--WebKitFormBoundary--

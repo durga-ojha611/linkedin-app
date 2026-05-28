@@ -1,0 +1,5 @@
+{
+  "signal": "SIGUSR2",
+  "delay": 500,
+  "ignore": [".env", "node_modules", "dist"]
+}
